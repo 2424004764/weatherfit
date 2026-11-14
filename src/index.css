@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-oat text-ink font-body antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #c5a880;
+  color: #fff;
+}
+
+/* ── 细滚动条(高级感)────────────────────────────────── */
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #d9d4cc;
+  border-radius: 99px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #c5a880;
+}
+
+@layer components {
+  /* 杂志 kicker:小型大写字距拉开 */
+  .kicker {
+    @apply text-[11px] font-semibold uppercase tracking-widest2 text-camel-deep;
+  }
+  .kicker-ink {
+    @apply text-[11px] font-semibold uppercase tracking-widest2 text-ink/60;
+  }
+
+  /* 白卡片 */
+  .card {
+    @apply rounded-card bg-ivory shadow-card shadow-insetline;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-oat transition-all duration-300 hover:bg-black hover:shadow-lift active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-ivory/60 px-6 py-3.5 text-sm font-medium text-ink transition-all duration-300 hover:border-ink/40 hover:bg-ivory active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-camel {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-camel px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-camel-deep hover:shadow-lift active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .chip {
+    @apply inline-flex cursor-pointer select-none items-center gap-1 rounded-full border border-ink/12 bg-ivory px-3.5 py-1.5 text-xs font-medium text-ink/75 transition-all duration-200 hover:border-camel hover:text-ink;
+  }
+  .chip-active {
+    @apply border-camel bg-camel text-white hover:text-white;
+  }
+
+  .hairline-t {
+    @apply border-t border-hairline;
+  }
+
+  /* 骨架屏 shimmer */
+  .shimmer {
+    background: linear-gradient(100deg, #efece7 40%, #f8f6f2 50%, #efece7 60%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Ken Burns 慢推镜头 */
+@keyframes kenburns {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    transform: scale(1.08) translateY(-1.5%);
+  }
+}
+.kenburns {
+  animation: kenburns 9s ease-out forwards;
+}
+
+/* 纸张肌理(极细噪点) */
+.paper-grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 竖排装饰文字 */
+.vertical-rl {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.5em;
+}

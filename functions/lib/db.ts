@@ -1,0 +1,185 @@
+// ── D1 数据访问层 ────────────────────────────────────────────
+import { DEFAULT_PROFILE } from './types';
+import type { Env, UserProfile } from './types';
+
+export function newId(prefix: string): string {
+  return `${prefix}_${crypto.randomUUID().replace(/-/g, '')}`;
+}
+
+// ── users ────────────────────────────────────────────────────
+
+export interface UserRow {
+  id: string;
+  oauth_id: string;
+  username: string | null;
+  avatar_url: string | null;
+  email: string | null;
+}
+
+export async function upsertUser(
+  env: Env,
+  info: { oauthId: string; username?: string | null; avatar?: string | null; email?: string | null }
+): Promise<UserRow> {
+  const existing = await env.DB.prepare('SELECT * FROM users WHERE oauth_id = ?')
+    .bind(info.oauthId)
+    .first<UserRow>();
+  if (existing) {
+    await env.DB.prepare(
+      `UPDATE users SET username = COALESCE(?1, username), avatar_url = COALESCE(?2, avatar_url),
+       email = COALESCE(?3, email), updated_at = CURRENT_TIMESTAMP WHERE id = ?4`
+    )
+      .bind(info.username ?? null, info.avatar ?? null, info.email ?? null, existing.id)
+      .run();
+    return { ...existing, username: info.username ?? existing.username };
+  }
+  const id = newId('u');
+  await env.DB.prepare(
+    'INSERT INTO users (id, oauth_id, username, avatar_url, email) VALUES (?1, ?2, ?3, ?4, ?5)'
+  )
+    .bind(id, info.oauthId, info.username ?? null, info.avatar ?? null, info.email ?? null)
+    .run();
+  return { id, oauth_id: info.oauthId, username: info.username ?? null, avatar_url: info.avatar ?? null, email: info.email ?? null };
+}
+
+export async function getUserById(env: Env, id: string): Promise<UserRow | null> {
+  return env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+}
+
+// ── user_profiles ────────────────────────────────────────────
+
+export async function getProfile(env: Env, userId: string): Promise<UserProfile> {
+  const row = await env.DB.prepare('SELECT * FROM user_profiles WHERE user_id = ?')
+    .bind(userId)
+    .first<{ gender: string; cold_sensitivity: string; preferred_styles: string; blacklist_tags: string }>();
+  if (!row) {
+    // 首次访问自动建档
+    await env.DB.prepare(
+      'INSERT INTO user_profiles (id, user_id, gender, cold_sensitivity, preferred_styles, blacklist_tags) VALUES (?1, ?2, ?3, ?4, ?5, ?6)'
+    )
+      .bind(newId('p'), userId, DEFAULT_PROFILE.gender, DEFAULT_PROFILE.coldSensitivity, JSON.stringify(DEFAULT_PROFILE.preferredStyles), JSON.stringify(DEFAULT_PROFILE.blacklistTags))
+      .run();
+    return { ...DEFAULT_PROFILE };
+  }
+  return {
+    gender: (row.gender as UserProfile['gender']) || 'female',
+    coldSensitivity: (row.cold_sensitivity as UserProfile['coldSensitivity']) || 'normal',
+    preferredStyles: safeParseArr(row.preferred_styles),
+    blacklistTags: safeParseArr(row.blacklist_tags),
+  };
+}
+
+const GENDERS = ['female', 'male', 'unisex'];
+const COLD = ['cold_sensitive', 'normal', 'heat_sensitive'];
+
+export async function saveProfile(env: Env, userId: string, patch: Partial<UserProfile>): Promise<UserProfile> {
+  const current = await getProfile(env, userId);
+  const next: UserProfile = {
+    gender: GENDERS.includes(patch.gender || '') ? (patch.gender as UserProfile['gender']) : current.gender,
+    coldSensitivity: COLD.includes(patch.coldSensitivity || '') ? (patch.coldSensitivity as UserProfile['coldSensitivity']) : current.coldSensitivity,
+    preferredStyles: Array.isArray(patch.preferredStyles) ? patch.preferredStyles.slice(0, 8).map(String) : current.preferredStyles,
+    blacklistTags: Array.isArray(patch.blacklistTags) ? patch.blacklistTags.slice(0, 30).map((t) => String(t).slice(0, 20)) : current.blacklistTags,
+  };
+  await env.DB.prepare(
+    `UPDATE user_profiles SET gender = ?1, cold_sensitivity = ?2, preferred_styles = ?3, blacklist_tags = ?4, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?5`
+  )
+    .bind(next.gender, next.coldSensitivity, JSON.stringify(next.preferredStyles), JSON.stringify(next.blacklistTags), userId)
+    .run();
+  return next;
+}
+
+// ── outfit_logs ──────────────────────────────────────────────
+
+export interface OutfitLogRow {
+  id: string;
+  user_id: string;
+  city_name: string | null;
+  temperature: number;
+  temp_max: number | null;
+  temp_min: number | null;
+  weather_desc: string | null;
+  style_scene: string | null;
+  title: string;
+  layers_json: string;
+  tips: string | null;
+  image_prompt: string | null;
+  image_url: string | null;
+  is_favorite: number;
+  created_at: string;
+}
+
+export interface OutfitLogInput {
+  cityName?: string | null;
+  temperature: number;
+  tempMax?: number | null;
+  tempMin?: number | null;
+  weatherDesc?: string | null;
+  styleScene?: string | null;
+  title: string;
+  layers: unknown;
+  tips?: string | null;
+  imagePrompt?: string | null;
+  imageUrl?: string | null;
+  isFavorite?: boolean;
+}
+
+export async function insertOutfit(env: Env, userId: string, input: OutfitLogInput): Promise<OutfitLogRow> {
+  const id = newId('o');
+  await env.DB.prepare(
+    `INSERT INTO outfit_logs
+     (id, user_id, city_name, temperature, temp_max, temp_min, weather_desc, style_scene, title, layers_json, tips, image_prompt, image_url, is_favorite)
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)`
+  )
+    .bind(
+      id,
+      userId,
+      input.cityName ?? null,
+      input.temperature,
+      input.tempMax ?? null,
+      input.tempMin ?? null,
+      input.weatherDesc ?? null,
+      input.styleScene ?? null,
+      input.title,
+      JSON.stringify(input.layers),
+      input.tips ?? null,
+      input.imagePrompt ?? null,
+      input.imageUrl ?? null,
+      input.isFavorite ? 1 : 0
+    )
+    .run();
+  const row = await env.DB.prepare('SELECT * FROM outfit_logs WHERE id = ?').bind(id).first<OutfitLogRow>();
+  return row!;
+}
+
+export async function listOutfits(env: Env, userId: string, onlyFavorite: boolean, limit = 60): Promise<OutfitLogRow[]> {
+  const sql = onlyFavorite
+    ? 'SELECT * FROM outfit_logs WHERE user_id = ?1 AND is_favorite = 1 ORDER BY created_at DESC LIMIT ?2'
+    : 'SELECT * FROM outfit_logs WHERE user_id = ?1 ORDER BY created_at DESC LIMIT ?2';
+  const { results } = await env.DB.prepare(sql).bind(userId, limit).all<OutfitLogRow>();
+  return results || [];
+}
+
+export async function setFavorite(env: Env, userId: string, outfitId: string, favorite: boolean): Promise<boolean> {
+  const result = await env.DB.prepare('UPDATE outfit_logs SET is_favorite = ?1 WHERE user_id = ?2 AND id = ?3')
+    .bind(favorite ? 1 : 0, userId, outfitId)
+    .run();
+  return (result.meta.changes ?? 0) > 0;
+}
+
+export async function deleteOutfit(env: Env, userId: string, outfitId: string): Promise<boolean> {
+  const result = await env.DB.prepare('DELETE FROM outfit_logs WHERE user_id = ?1 AND id = ?2')
+    .bind(userId, outfitId)
+    .run();
+  return (result.meta.changes ?? 0) > 0;
+}
+
+// ── utils ────────────────────────────────────────────────────
+
+function safeParseArr(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}

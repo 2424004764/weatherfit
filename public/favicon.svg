@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#1A1A1A"/>
+  <!-- temperature stem -->
+  <rect x="30" y="10" width="4" height="22" rx="2" fill="#C5A880"/>
+  <!-- bulb -->
+  <circle cx="32" cy="40" r="9" fill="#C5A880"/>
+  <circle cx="32" cy="40" r="4.5" fill="#1A1A1A"/>
+  <!-- ticks -->
+  <rect x="20" y="16" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
+  <rect x="20" y="24" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
+  <rect x="20" y="32" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
+  <!-- hanger hook -->
+  <path d="M42 14c0-3 2.2-5 5-5s5 2 5 5" stroke="#F9F8F6" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.9"/>
+</svg>

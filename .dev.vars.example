@@ -1,0 +1,10 @@
+# 本地开发密钥(复制为 .dev.vars,勿提交)
+SESSION_SECRET=dev-only-session-secret-change-me-in-prod
+OAUTH_CLIENT_ID=tc_xxxx
+OAUTH_CLIENT_SECRET=tcs_xxxx
+AI_BASE_URL=https://apihub.agnes-ai.com/v1
+AI_API_KEY=sk-xxxx
+AI_MODEL=agnes-3.0-flash
+IMAGE_AI_BASE_URL=https://apihub.agnes-ai.com/v1
+IMAGE_AI_API_KEY=sk-xxxx
+IMAGE_AI_MODEL=agnes-image-2.5-flash

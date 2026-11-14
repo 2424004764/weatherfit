@@ -1,0 +1,32 @@
+name = "weatherfit"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-11-01"
+# 多账号环境:命令行请携带 CLOUDFLARE_ACCOUNT_ID=974e77b1692d56d57b27a1cef7fcc08c
+
+# ── D1 数据库(部署时由脚本写入真实 database_id)──────────────
+[[d1_databases]]
+binding = "DB"
+database_name = "weatherfit-db"
+database_id = "55f0a484-d209-4235-8a16-3c4c3adcc6a6"
+
+# ── R2 对象存储(生成大片落盘)──────────────────────────────
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "weatherfit-images"
+
+# ── 非敏感变量(OAuth 端点)─────────────────────────────────
+[vars]
+OAUTH_AUTHORIZE_URL = "https://tool.fologde.com/oauth/authorize"
+OAUTH_TOKEN_URL = "https://tool.fologde.com/api/oauth/token"
+OAUTH_USERINFO_URL = "https://tool.fologde.com/api/oauth/userinfo"
+
+# ── 敏感信息通过 `wrangler pages secret put <NAME>` 配置 ──────
+#   SESSION_SECRET       会话签名密钥(随机 32+ 字符)
+#   OAUTH_CLIENT_ID      tool.fologde.com OAuth client_id (tc_xxx)
+#   OAUTH_CLIENT_SECRET  OAuth client_secret (tcs_xxx)
+#   AI_BASE_URL          OpenAI 兼容接口(含 /v1,如 https://apihub.agnes-ai.com/v1)
+#   AI_API_KEY           LLM Key
+#   AI_MODEL             如 agnes-3.0-flash
+#   IMAGE_AI_BASE_URL    生图接口(含 /v1)
+#   IMAGE_AI_API_KEY     生图 Key
+#   IMAGE_AI_MODEL       如 agnes-image-2.5-flash
