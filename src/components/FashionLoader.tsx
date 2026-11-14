@@ -8,6 +8,7 @@ const DEFAULT_LINES = [
   '正在为模特整理衣领…',
   '正在选择街拍机位…',
   '正在渲染面料质感…',
+  '上游偶尔限流,我们正在自动排队…',
 ];
 
 export default function FashionLoader({ lines, aspect = 'aspect-[3/4]' }: { lines?: string[]; aspect?: string }) {

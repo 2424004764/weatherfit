@@ -39,11 +39,17 @@ export async function onRequestPost(ctx: HandlerContext): Promise<Response> {
     const msg = err instanceof Error ? err.message : String(err);
     console.error('generate-image failed:', msg);
     const timedOut = /timeout|abort/i.test(msg) || err instanceof DOMException;
+    const rateLimited = /429|1015/.test(msg);
     return json(
       {
         degraded: true,
         error: 'image_generation_failed',
-        message: timedOut ? '生图超时,可稍后重试' : '生图服务暂时不可用,已优雅降级为图示卡片',
+        retryable: timedOut || rateLimited, // 前端可自动排队重试(换出口 IP)
+        message: timedOut
+          ? '生图超时,可稍后重试'
+          : rateLimited
+            ? '生图服务限流中(上游 IP 频控),已优雅降级 — 请稍后再试'
+            : '生图服务暂时不可用,已优雅降级为图示卡片',
         detail: msg.slice(0, 300), // 运维排障:上游真实错误(不含密钥)
       },
       502

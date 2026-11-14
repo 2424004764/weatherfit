@@ -1,4 +1,5 @@
 // ── 文生图:调用生图 API 并落盘 R2 ────────────────────────────
+import { fetchWithRetry } from './httpretry';
 import type { Env } from './types';
 
 const QUALITY_TAIL =
@@ -14,7 +15,7 @@ export function imageAiConfigured(env: Env): boolean {
   return Boolean(env.IMAGE_AI_BASE_URL?.trim() && env.IMAGE_AI_API_KEY?.trim() && env.IMAGE_AI_MODEL?.trim());
 }
 
-function apiBase(base: string): string {
+export function apiBase(base: string): string {
   const b = base.trim().replace(/\/+$/, '');
   return /\/v\d+$/.test(b) ? b : `${b}/v1`;
 }
@@ -37,21 +38,24 @@ export async function generateAndStoreImage(
   }
 
   const url = `${apiBase(env.IMAGE_AI_BASE_URL!)}/images/generations`;
-  const resp = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${env.IMAGE_AI_API_KEY!.trim()}`,
-      'Content-Type': 'application/json',
+  const resp = await fetchWithRetry(
+    url,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${env.IMAGE_AI_API_KEY!.trim()}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: env.IMAGE_AI_MODEL!.trim(),
+        prompt: `${prompt.trim()} ${QUALITY_TAIL}`,
+        size: '1K',
+        ratio,
+        extra_body: { response_format: 'url' },
+      }),
     },
-    body: JSON.stringify({
-      model: env.IMAGE_AI_MODEL!.trim(),
-      prompt: `${prompt.trim()} ${QUALITY_TAIL}`,
-      size: '1K',
-      ratio,
-      extra_body: { response_format: 'url' },
-    }),
-    signal: AbortSignal.timeout(110_000),
-  });
+    { attempts: 2, baseDelayMs: 1600, timeoutMs: 55_000 }
+  );
 
   if (!resp.ok) {
     const body = await resp.text();
@@ -69,7 +73,11 @@ export async function generateAndStoreImage(
   let bytes: Uint8Array;
   let contentType = 'image/png';
   if (item.url) {
-    const imgResp = await fetch(item.url, { signal: AbortSignal.timeout(60_000) });
+    const imgResp = await fetchWithRetry(
+      item.url,
+      { signal: undefined },
+      { attempts: 2, baseDelayMs: 1200, timeoutMs: 60_000, retryOn: (s) => s === 429 || s >= 500 }
+    );
     if (!imgResp.ok) throw Object.assign(new Error(`IMAGE_FETCH_HTTP_${imgResp.status}`), { code: 'IMAGE_FETCH_ERROR' });
     contentType = imgResp.headers.get('Content-Type') || 'image/png';
     bytes = new Uint8Array(await imgResp.arrayBuffer());

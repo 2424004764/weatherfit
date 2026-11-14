@@ -1,4 +1,5 @@
 // ── LLM 文字推理:结构化穿搭方案(OpenAI 兼容接口)─────────────
+import { fetchWithRetry } from './httpretry';
 import { generateFallbackPlans } from './fallback';
 import { bandFor, adjustForConstitution, weatherHint } from './onion';
 import { expandBlacklist, sanitizeLayers, violations } from './sanitize';
@@ -121,23 +122,26 @@ export async function generatePlans(env: Env, input: OutfitRequest, profile: Use
 
   try {
     const url = `${apiBase(env.AI_BASE_URL)}/chat/completions`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${env.AI_API_KEY}`,
-        'Content-Type': 'application/json',
+    const resp = await fetchWithRetry(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${env.AI_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: env.AI_MODEL,
+          messages: [
+            { role: 'system', content: buildSystemPrompt(profile, band.label, band.tempLabel) },
+            { role: 'user', content: buildUserPrompt(input, adjusted) },
+          ],
+          temperature: 0.85,
+          max_tokens: 3600,
+        }),
       },
-      body: JSON.stringify({
-        model: env.AI_MODEL,
-        messages: [
-          { role: 'system', content: buildSystemPrompt(profile, band.label, band.tempLabel) },
-          { role: 'user', content: buildUserPrompt(input, adjusted) },
-        ],
-        temperature: 0.85,
-        max_tokens: 3600,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
+      { attempts: 3, baseDelayMs: 1400, timeoutMs: 50_000 }
+    );
     if (!resp.ok) throw new Error(`LLM HTTP ${resp.status}: ${(await resp.text()).slice(0, 300)}`);
     const data = (await resp.json()) as { choices?: ChatChoice[] };
     const content = data.choices?.[0]?.message?.content || '';

@@ -3,9 +3,11 @@ import type { OutfitGenResponse, OutfitRecord, Plan, Profile, User, WeatherCtx }
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  data: Record<string, unknown> | null;
+  constructor(message: string, status: number, data: Record<string, unknown> | null = null) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
@@ -17,7 +19,7 @@ async function j<T>(resp: Response): Promise<T> {
     /* ignore */
   }
   if (!resp.ok) {
-    throw new ApiError(data?.message || data?.error || `请求失败(${resp.status})`, resp.status);
+    throw new ApiError(data?.message || data?.error || `请求失败(${resp.status})`, resp.status, data ?? null);
   }
   return data as T;
 }

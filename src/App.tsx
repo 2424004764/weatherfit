@@ -12,7 +12,7 @@ import FashionLoader from './components/FashionLoader';
 import Favorites from './components/Favorites';
 import ShareCard from './components/ShareCard';
 import Toast, { type ToastData } from './components/Toast';
-import { api, weatherPayloadFrom } from './lib/api';
+import { api, ApiError, weatherPayloadFrom } from './lib/api';
 import { fetchLiveWeather } from './lib/weather';
 import type { OutfitRecord, Plan, Profile, User, WeatherCtx } from './lib/types';
 
@@ -158,19 +158,35 @@ export default function App() {
     }
   }, [showToast]);
 
-  // ── 图片生成 ──────────────────────────────────────────────
+  // ── 图片生成(限流时前端自动排队重试,换出口 IP 命中解封窗口)──
   const updatePlan = useCallback((idx: number, patch: Partial<Plan>) => {
     setPlans((prev) => (prev ? prev.map((p, i) => (i === idx ? { ...p, ...patch } : p)) : prev));
   }, []);
 
   const generateImageForPlan = useCallback(
-    async (plan: Plan, idx: number) => {
+    async (plan: Plan, idx: number, attempt = 1) => {
       if (!plan.imagePrompt || plan.imageState === 'loading') return;
       updatePlan(idx, { imageState: 'loading' });
       try {
         const { imageUrl } = await api.generateImage(plan.imagePrompt, '3:4');
         updatePlan(idx, { imageState: 'done', imageUrl });
       } catch (e) {
+        const retryable = e instanceof ApiError && e.data?.retryable === true;
+        if (retryable && attempt < 3) {
+          // 上游 IP 频控:拉开间隔自动重试(每次请求都可能命中不同出口 IP)
+          showToast(`上游限流,生图排队中(第 ${attempt + 1} 次尝试)…`);
+          setTimeout(
+            () => {
+              const cur = plansRef.current?.[idx];
+              // 方案未变且仍在加载态才继续重试
+              if (cur && cur.id === plan.id && cur.imageState === 'loading') {
+                void generateImageForPlan(cur, idx, attempt + 1);
+              }
+            },
+            attempt === 1 ? 22_000 : 45_000
+          );
+          return; // 骨架屏保持旋转
+        }
         updatePlan(idx, { imageState: 'failed' });
         showToast(e instanceof Error ? e.message : '生图失败,已优雅降级', 'err');
       }
