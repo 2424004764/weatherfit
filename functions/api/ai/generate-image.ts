@@ -44,6 +44,7 @@ export async function onRequestPost(ctx: HandlerContext): Promise<Response> {
         degraded: true,
         error: 'image_generation_failed',
         message: timedOut ? '生图超时,可稍后重试' : '生图服务暂时不可用,已优雅降级为图示卡片',
+        detail: msg.slice(0, 300), // 运维排障:上游真实错误(不含密钥)
       },
       502
     );

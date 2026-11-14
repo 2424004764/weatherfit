@@ -126,14 +126,14 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
           }}
         />
 
-        {/* 今日实况标记 */}
-        {livePct != null && (
+        {/* 今日实况标记(与滑块值接近时自动隐藏,避免重叠) */}
+        {livePct != null && Math.abs(value - (liveTemp ?? 0)) >= 3 && (
           <div
             className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${livePct}%` }}
           >
             <div className="h-4 w-4 rounded-full border-2 border-ivory bg-ink shadow" />
-            <span className="absolute left-1/2 top-5 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-oat">
+            <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-oat">
               实况 {liveTemp}°
             </span>
           </div>

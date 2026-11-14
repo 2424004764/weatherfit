@@ -11,11 +11,11 @@ export interface ImageResult {
 }
 
 export function imageAiConfigured(env: Env): boolean {
-  return Boolean(env.IMAGE_AI_BASE_URL && env.IMAGE_AI_API_KEY && env.IMAGE_AI_MODEL);
+  return Boolean(env.IMAGE_AI_BASE_URL?.trim() && env.IMAGE_AI_API_KEY?.trim() && env.IMAGE_AI_MODEL?.trim());
 }
 
 function apiBase(base: string): string {
-  const b = base.replace(/\/+$/, '');
+  const b = base.trim().replace(/\/+$/, '');
   return /\/v\d+$/.test(b) ? b : `${b}/v1`;
 }
 
@@ -40,11 +40,11 @@ export async function generateAndStoreImage(
   const resp = await fetch(url, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${env.IMAGE_AI_API_KEY}`,
+      'Authorization': `Bearer ${env.IMAGE_AI_API_KEY!.trim()}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: env.IMAGE_AI_MODEL,
+      model: env.IMAGE_AI_MODEL!.trim(),
       prompt: `${prompt.trim()} ${QUALITY_TAIL}`,
       size: '1K',
       ratio,
