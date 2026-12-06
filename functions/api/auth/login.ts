@@ -20,7 +20,7 @@ export async function onRequestGet(ctx: HandlerContext): Promise<Response> {
     client_id: env.OAUTH_CLIENT_ID,
     redirect_uri: callbackUrl(request),
     state,
-    scope: 'profile',
+    scope: 'profile ai',
   });
   return redirect(`${env.OAUTH_AUTHORIZE_URL}?${params.toString()}`, { 'Set-Cookie': cookie });
 }

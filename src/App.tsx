@@ -20,7 +20,7 @@ const GEN_COPY = [
   '正在解读温差与体感…',
   '正在按洋葱穿搭法分层…',
   '正在为模特整理衣领…',
-  '正在挑选燕麦色与驼色的比例…',
+  '正在挑选适合今天气质的配色…',
   '正在检查你的穿搭黑名单…',
 ];
 
@@ -111,6 +111,36 @@ export default function App() {
   }, [showToast]);
 
   // ── 定位与天气 ────────────────────────────────────────────
+  const loadTodayCityCache = useCallback(
+    async (city: string) => {
+      if (!city.trim()) return;
+      try {
+        const res = await api.getDailyOutfits(city);
+        if (res.current && res.current.plans.length > 0) {
+          const list: Plan[] = res.current.plans.map((p) => ({
+            ...p,
+            id: crypto.randomUUID(),
+            imageUrl: p.imageUrl ?? null,
+            imageState: p.imageUrl ? ('done' as const) : ('idle' as const),
+          }));
+          setGenMeta({
+            degraded: res.current.degraded,
+            model: res.current.model,
+            bandLabel: res.current.bandLabel,
+            adjustedFeelsLike: res.current.adjustedFeelsLike,
+          });
+          setPlans(list);
+          plansRef.current = list;
+          setActiveIdx(0);
+          showToast(`已加载今日「${res.current.city}」穿搭记录`);
+        }
+      } catch {
+        /* 静默 */
+      }
+    },
+    [showToast]
+  );
+
   const locate = useCallback(async () => {
     setGeoStatus('locating');
     try {
@@ -119,11 +149,12 @@ export default function App() {
       setSimTemp(null);
       setGeoStatus('ready');
       showToast(`${w.city} · 实况 ${Math.round(w.temperature)}°C ${w.desc}`);
+      void loadTodayCityCache(w.city);
     } catch (e) {
       setGeoStatus('error');
       showToast(e instanceof Error ? `${e.message} — 可搜索城市或拖动刻度尺` : '定位失败', 'err');
     }
-  }, [showToast]);
+  }, [loadTodayCityCache, showToast]);
 
   useEffect(() => {
     if (user && weather == null && geoStatus === 'idle') {
@@ -168,9 +199,16 @@ export default function App() {
       if (!plan.imagePrompt || plan.imageState === 'loading') return;
       updatePlan(idx, { imageState: 'loading' });
       try {
-        const { imageUrl } = await api.generateImage(plan.imagePrompt, '3:4');
+        const cityKey = weather?.city || '模拟温度';
+        const { imageUrl } = await api.generateImage(cityKey, idx, '3:4');
         updatePlan(idx, { imageState: 'done', imageUrl });
       } catch (e) {
+        if (e instanceof ApiError && e.data?.error === 'reauth_required') {
+          updatePlan(idx, { imageState: 'idle' });
+          showToast('授权已过期，正在重新登录…', 'err');
+          setTimeout(() => api.login(), 1000);
+          return;
+        }
         const retryable = e instanceof ApiError && e.data?.retryable === true;
         if (retryable && attempt < 3) {
           // 上游 IP 频控:拉开间隔自动重试(每次请求都可能命中不同出口 IP)
@@ -191,7 +229,7 @@ export default function App() {
         showToast(e instanceof Error ? e.message : '生图失败,已优雅降级', 'err');
       }
     },
-    [showToast, updatePlan]
+    [showToast, updatePlan, weather?.city]
   );
 
   const generateImageFor = useCallback(
@@ -202,43 +240,57 @@ export default function App() {
     [generateImageForPlan]
   );
 
-  // ── LLM 方案生成 ──────────────────────────────────────────
-  const generate = useCallback(async () => {
-    const t = simTemp ?? weather?.temperature;
-    if (t == null) {
-      showToast('请先定位、搜索城市,或拖动温度刻度尺', 'err');
-      return;
-    }
-    setPlansLoading(true);
-    try {
-      const baseCtx: WeatherCtx =
-        weather ??
-        { city: '', temperature: t, feelsLike: null, tempMax: null, tempMin: null, humidity: null, windSpeed: null, desc: '', source: 'manual' };
-      const ctx: WeatherCtx = { ...baseCtx, temperature: t };
-      const resp = await api.generateOutfits(weatherPayloadFrom(ctx, scene));
-      const list: Plan[] = resp.plans.map((p) => ({
-        ...p,
-        id: crypto.randomUUID(),
-        imageUrl: null,
-        imageState: 'idle' as const,
-      }));
-      setGenMeta({
-        degraded: resp.degraded,
-        model: resp.model,
-        bandLabel: resp.bandLabel,
-        adjustedFeelsLike: resp.adjustedFeelsLike,
-      });
-      setPlans(list);
-      plansRef.current = list;
-      setActiveIdx(0);
-      setPlansLoading(false);
-      showToast(resp.degraded ? 'AI 引擎未响应,已用规则引擎出方案' : `三套方案已就绪 · 按 ${resp.adjustedFeelsLike}°C 体感规划`);
-      void generateImageForPlan(list[0], 0);
-    } catch (e) {
-      setPlansLoading(false);
-      showToast(e instanceof Error ? e.message : '生成失败,请稍后重试', 'err');
-    }
-  }, [generateImageForPlan, scene, showToast, simTemp, weather]);
+  // ── LLM 方案生成(默认优先命中今日该城市缓存;force=true 强制重新生成并覆盖保存)──
+  const generate = useCallback(
+    async (force = false) => {
+      const t = simTemp ?? weather?.temperature;
+      if (t == null) {
+        showToast('请先定位、搜索城市,或拖动温度刻度尺', 'err');
+        return;
+      }
+      setPlansLoading(true);
+      try {
+        const baseCtx: WeatherCtx =
+          weather ??
+          { city: '', temperature: t, feelsLike: null, tempMax: null, tempMin: null, humidity: null, windSpeed: null, desc: '', source: 'manual' };
+        const ctx: WeatherCtx = { ...baseCtx, temperature: t };
+        const resp = await api.generateOutfits({ ...weatherPayloadFrom(ctx, scene), force });
+        const list: Plan[] = resp.plans.map((p) => ({
+          ...p,
+          id: crypto.randomUUID(),
+          imageUrl: p.imageUrl ?? null,
+          imageState: p.imageUrl ? ('done' as const) : ('idle' as const),
+        }));
+        setGenMeta({
+          degraded: resp.degraded,
+          model: resp.model,
+          bandLabel: resp.bandLabel,
+          adjustedFeelsLike: resp.adjustedFeelsLike,
+        });
+        setPlans(list);
+        plansRef.current = list;
+        setActiveIdx(0);
+        setPlansLoading(false);
+        if (resp.cached) {
+          showToast(`已加载今日「${resp.city || ctx.city}」穿搭记录（点「换一套」可重新生成）`);
+        } else {
+          showToast(`三套方案已就绪 · 按 ${resp.adjustedFeelsLike}°C 体感规划`);
+        }
+        if (!list[0]?.imageUrl) {
+          void generateImageForPlan(list[0], 0);
+        }
+      } catch (e) {
+        setPlansLoading(false);
+        if (e instanceof ApiError && e.data?.error === 'reauth_required') {
+          showToast('授权已过期，正在重新登录…', 'err');
+          setTimeout(() => api.login(), 1000);
+          return;
+        }
+        showToast(e instanceof Error ? e.message : '生成失败,请稍后重试', 'err');
+      }
+    },
+    [generateImageForPlan, scene, showToast, simTemp, weather]
+  );
 
   // ── 收藏 / 分享 / 画册操作 ────────────────────────────────
   const favoritePlan = useCallback(
@@ -328,15 +380,15 @@ export default function App() {
   // ── 渲染 ──────────────────────────────────────────────────
   if (phase === 'boot') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-oat">
+      <div className="flex min-h-screen items-center justify-center bg-page">
         <div className="text-center">
           <motion.p
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6 }}
-            className="font-display text-3xl font-bold tracking-tight"
+            className="text-3xl font-bold"
           >
-            OOTD<span className="text-camel">·</span>气温穿搭镜
+            OOTD<span className="text-orange">·</span>气温穿搭镜
           </motion.p>
           <p className="kicker mt-2">WeatherFit</p>
         </div>
@@ -354,7 +406,7 @@ export default function App() {
   }
 
   return (
-    <div className="paper-grain min-h-screen bg-oat">
+    <div className="min-h-screen bg-page">
       <Header user={user} favCount={favorites.length} onFavorites={openFavorites} onProfile={() => setProfileOpen(true)} />
 
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-5 md:px-8 md:pt-8">
@@ -372,6 +424,7 @@ export default function App() {
                 setSimTemp(null);
                 setGeoStatus('ready');
                 showToast(`${w.city} · 实况 ${Math.round(w.temperature)}°C ${w.desc}`);
+                void loadTodayCityCache(w.city);
               }}
             />
           </motion.div>
@@ -386,7 +439,7 @@ export default function App() {
               scene={scene}
               onScene={setScene}
               onEdit={() => setProfileOpen(true)}
-              onGenerate={generate}
+              onGenerate={() => generate(false)}
               generating={plansLoading}
               canGenerate={simTemp != null || weather != null}
             />
@@ -397,8 +450,8 @@ export default function App() {
         <div className="mt-10">
           {plansLoading ? (
             <section>
-              <p className="kicker">Today's Lookbook</p>
-              <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">正在筹备今日画册…</h2>
+              <p className="kicker">今日穿搭</p>
+              <h2 className="mt-1 text-2xl font-bold">正在生成今日穿搭…</h2>
               <div className="card mt-5 p-5 md:p-7">
                 <div className="grid gap-6 md:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)] md:gap-9">
                   <FashionLoader lines={GEN_COPY} />
@@ -424,20 +477,20 @@ export default function App() {
               onFavorite={favoritePlan}
               savedIds={savedIds}
               onShare={sharePlan}
-              onRegenerate={generate}
+              onRegenerate={() => generate(true)}
               regenerating={plansLoading}
             />
           ) : (
             <motion.section
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="rounded-card border border-dashed border-ink/15 bg-ivory/50 px-6 py-16 text-center"
+              className="rounded-card border border-dashed border-ink/15 bg-white/50 px-6 py-16 text-center"
             >
-              <p className="font-display text-xl font-bold text-ink/70">设定温度,画册即刻开演</p>
+              <p className="text-xl font-bold text-ink/70">设定温度,一键生成今日穿搭</p>
               <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-ink/50">
                 已为你读取实时天气,也可以拖动上方刻度尺模拟出差或旅行目的地温度
               </p>
-              <div className="mt-5 inline-flex items-center gap-1.5 text-[12px] text-camel-deep">
+              <div className="mt-5 inline-flex items-center gap-1.5 text-[12px] text-orange-deep">
                 <ArrowDown size={14} /> 选择场景并生成今日穿搭
               </div>
             </motion.section>

@@ -4,29 +4,57 @@ export default {
   theme: {
     extend: {
       colors: {
-        oat: '#F9F8F6',
-        ivory: '#FFFFFF',
-        ink: '#1A1A1A',
-        camel: {
-          DEFAULT: '#C5A880',
-          deep: '#A8895F',
-          light: '#E9DCC6',
-          faint: '#F3EAD9',
+        // 页面与文字
+        page: '#F5F7FA', // 页面底色(浅灰蓝,国内 App 通用)
+        ink: '#182129', // 主文字(近黑带蓝)
+        line: '#E8EDF4', // 分隔线/描边
+        // 品牌天气蓝(渐变主色)
+        brand: {
+          DEFAULT: '#2F7CF6',
+          deep: '#1C5FD8',
+          light: '#8AB4FF',
+          faint: '#EAF2FE',
         },
-        mist: {
-          DEFAULT: '#7B9EA8',
-          faint: '#EEF3F4',
+        // 主 CTA 橙
+        orange: {
+          DEFAULT: '#FF7A00',
+          deep: '#F26000',
+          faint: '#FFF3E5',
         },
-        apricot: {
-          DEFAULT: '#E59866',
-          faint: '#FBF0E7',
+        // 热感/警示红
+        coral: {
+          DEFAULT: '#FF4D5E',
+          faint: '#FFEDEF',
         },
-        hairline: '#ECEAE6',
-        smoke: '#8A867F',
+        // 温感带辅助色
+        sun: {
+          DEFAULT: '#FFB300',
+          faint: '#FFF6DE',
+        },
+        mint: {
+          DEFAULT: '#00B578',
+          faint: '#E4F8F0',
+        },
       },
       fontFamily: {
-        display: ['"Playfair Display"', '"Noto Serif SC"', 'Georgia', 'serif'],
-        body: ['Inter', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+        display: [
+          'system-ui',
+          '-apple-system',
+          '"PingFang SC"',
+          '"HarmonyOS Sans SC"',
+          '"MiSans"',
+          '"Microsoft YaHei"',
+          'sans-serif',
+        ],
+        body: [
+          'system-ui',
+          '-apple-system',
+          '"PingFang SC"',
+          '"HarmonyOS Sans SC"',
+          '"MiSans"',
+          '"Microsoft YaHei"',
+          'sans-serif',
+        ],
       },
       letterSpacing: {
         tightest: '-0.035em',
@@ -37,12 +65,13 @@ export default {
         92: '0.92',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(26,26,26,0.04), 0 8px 32px rgba(26,26,26,0.06)',
-        lift: '0 2px 6px rgba(26,26,26,0.06), 0 16px 48px rgba(26,26,26,0.12)',
-        insetline: 'inset 0 0 0 1px #ECEAE6',
+        card: '0 4px 20px rgba(23, 43, 88, 0.06)',
+        lift: '0 8px 28px rgba(23, 43, 88, 0.12)',
+        brand: '0 8px 24px rgba(47, 124, 246, 0.35)',
+        hot: '0 8px 24px rgba(255, 122, 0, 0.32)',
       },
       borderRadius: {
-        card: '20px',
+        card: '16px',
       },
     },
   },

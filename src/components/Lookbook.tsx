@@ -10,6 +10,7 @@ import {
   MessageCircleHeart,
   RefreshCw,
   Share2,
+  Shirt,
   Shuffle,
   Sparkles,
   Wand2,
@@ -37,13 +38,13 @@ interface Props {
   regenerating: boolean;
 }
 
-const LAYER_ROWS: { key: keyof Plan['layers']; label: string; en: string }[] = [
-  { key: 'base', label: '内搭', en: 'BASE' },
-  { key: 'mid', label: '中层保暖', en: 'MID LAYER' },
-  { key: 'outer', label: '外套', en: 'OUTER' },
-  { key: 'bottom', label: '下装', en: 'BOTTOM' },
-  { key: 'shoes', label: '鞋包', en: 'SHOES & BAG' },
-  { key: 'accessories', label: '配饰', en: 'ACCESSORIES' },
+const LAYER_ROWS: { key: keyof Plan['layers']; label: string }[] = [
+  { key: 'base', label: '内搭' },
+  { key: 'mid', label: '中层保暖' },
+  { key: 'outer', label: '外套' },
+  { key: 'bottom', label: '下装' },
+  { key: 'shoes', label: '鞋包' },
+  { key: 'accessories', label: '配饰' },
 ];
 
 export default function Lookbook(props: Props) {
@@ -64,16 +65,16 @@ export default function Lookbook(props: Props) {
       {/* 画册头部 */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="kicker">Today's Lookbook</p>
-          <h2 className="mt-1 font-display text-2xl font-bold tracking-tight">
+          <p className="kicker">今日穿搭</p>
+          <h2 className="mt-1 text-2xl font-bold tracking-tight">
             {meta.bandLabel} · 三套搭配方案
           </h2>
           <p className="mt-1 text-[12px] text-ink/50">
             体感按 {meta.adjustedFeelsLike}°C 规划 ·
             {meta.degraded ? (
-              <span className="ml-1 font-semibold text-apricot">规则引擎模式(LLM 不可用)</span>
+              <span className="ml-1 font-semibold text-coral">规则引擎模式(LLM 不可用)</span>
             ) : (
-              <span className="ml-1 text-camel-deep">{meta.model} 双引擎生成</span>
+              <span className="ml-1 text-orange-deep">{meta.model} 双引擎生成</span>
             )}
           </p>
         </div>
@@ -84,7 +85,7 @@ export default function Lookbook(props: Props) {
             onClick={() => go(activeIdx - 1, -1)}
             disabled={activeIdx === 0}
             aria-label="上一套"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-ivory transition-all hover:border-camel disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-white transition-all hover:border-orange disabled:opacity-30"
           >
             <ChevronLeft size={16} />
           </button>
@@ -93,13 +94,13 @@ export default function Lookbook(props: Props) {
               key={p.id}
               onClick={() => go(i, i > activeIdx ? 1 : -1)}
               className={`relative rounded-full px-3.5 py-2 text-[12px] font-medium transition-all ${
-                i === activeIdx ? 'text-oat' : 'text-ink/60 hover:text-ink'
+                i === activeIdx ? 'text-white' : 'text-ink/60 hover:text-ink'
               }`}
             >
               {i === activeIdx && (
                 <motion.span
                   layoutId="plan-tab"
-                  className="absolute inset-0 rounded-full bg-ink"
+                  className="absolute inset-0 rounded-full bg-gradient-to-r from-brand to-brand-light"
                   transition={{ type: 'spring', damping: 28, stiffness: 320 }}
                 />
               )}
@@ -110,7 +111,7 @@ export default function Lookbook(props: Props) {
             onClick={() => go(activeIdx + 1, 1)}
             disabled={activeIdx === plans.length - 1}
             aria-label="下一套"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-ivory transition-all hover:border-camel disabled:opacity-30"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-white transition-all hover:border-orange disabled:opacity-30"
           >
             <ChevronRight size={16} />
           </button>
@@ -150,29 +151,29 @@ export default function Lookbook(props: Props) {
                     initial={{ opacity: 0, scale: 1.02 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ duration: 0.7 }}
-                    className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-oat"
+                    className="group relative aspect-[3/4] overflow-hidden rounded-2xl bg-page"
                   >
                     <img src={plan.imageUrl} alt={plan.title} className="h-full w-full object-cover" />
                     <button
                       onClick={() => props.onGenerateImage(props.activeIdx)}
-                      className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-full bg-ink/80 px-4 py-2 text-[12px] font-medium text-oat opacity-0 backdrop-blur transition-all duration-300 hover:bg-ink group-hover:opacity-100"
+                      className="absolute bottom-3.5 right-3.5 flex items-center gap-1.5 rounded-full bg-ink/80 px-4 py-2 text-[12px] font-medium text-page opacity-0 backdrop-blur transition-all duration-300 hover:bg-ink group-hover:opacity-100"
                     >
                       <RefreshCw size={13} /> 重新生成
                     </button>
                   </motion.div>
                 )}
                 {(plan.imageState === 'idle' || plan.imageState === 'failed') && (
-                  <div className="relative flex aspect-[3/4] flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-camel-faint via-oat to-mist-faint text-center">
-                    <span
+                  <div className="relative flex aspect-[3/4] flex-col items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-orange-faint via-page to-brand-faint text-center">
+                    <Shirt
                       aria-hidden
-                      className="pointer-events-none select-none font-display text-[120px] font-bold italic leading-none text-camel/25"
-                    >
-                      W
-                    </span>
+                      size={96}
+                      strokeWidth={1.1}
+                      className="pointer-events-none select-none text-orange/25"
+                    />
                     <p className="mt-1 px-8 text-[13px] font-medium text-ink/60">
                       {plan.imageState === 'failed' ? '大片生成失败,已优雅降级' : 'AI 试衣大片待生成'}
                     </p>
-                    <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-camel mt-4 !px-6 !py-2.5 text-[13px]">
+                    <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-hot mt-4 !px-6 !py-2.5 text-[13px]">
                       <Wand2 size={14} />
                       {plan.imageState === 'failed' ? '重试生成' : '生成穿搭大片'}
                     </button>
@@ -182,10 +183,10 @@ export default function Lookbook(props: Props) {
 
               {/* 右:标题 + 分层拆解 */}
               <div className="flex min-w-0 flex-col">
-                <h3 className="font-display text-[26px] font-bold leading-snug tracking-tight md:text-[30px]">
+                <h3 className="text-[26px] font-bold leading-snug md:text-[30px]">
                   {plan.title}
                 </h3>
-                {plan.concept && <p className="mt-1.5 text-[13px] italic leading-relaxed text-ink/55">{plan.concept}</p>}
+                {plan.concept && <p className="mt-1.5 text-[13px] leading-relaxed text-ink/55">{plan.concept}</p>}
 
                 {plan.violations && plan.violations.length > 0 && (
                   <p className="mt-3 flex items-center gap-1.5 rounded-xl bg-red-50 px-3.5 py-2.5 text-[12px] text-red-700/85">
@@ -194,7 +195,7 @@ export default function Lookbook(props: Props) {
                   </p>
                 )}
 
-                <div className="mt-5 divide-y divide-hairline">
+                <div className="mt-5 divide-y divide-line">
                   {LAYER_ROWS.map((row, i) => (
                     <motion.div
                       key={row.key}
@@ -203,12 +204,11 @@ export default function Lookbook(props: Props) {
                       transition={{ delay: 0.08 + i * 0.05, duration: 0.45 }}
                       className="flex items-baseline gap-4 py-2.5"
                     >
-                      <span className="font-display text-[13px] font-bold italic text-camel">
+                      <span className="text-[13px] font-black text-orange">
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <span className="w-[74px] shrink-0 text-[12px] font-semibold text-ink/75">
                         {row.label}
-                        <span className="mt-0.5 block text-[9px] font-medium tracking-widest2 text-ink/35">{row.en}</span>
                       </span>
                       <span className="min-w-0 flex-1 text-right text-[13.5px] font-medium leading-snug md:text-left">
                         {plan.layers[row.key] || '—'}
@@ -222,16 +222,16 @@ export default function Lookbook(props: Props) {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="mt-4 flex gap-2.5 rounded-2xl bg-mist-faint px-4 py-3.5"
+                    className="mt-4 flex gap-2.5 rounded-2xl bg-brand-faint px-4 py-3.5"
                   >
-                    <MessageCircleHeart size={16} className="mt-0.5 shrink-0 text-mist" />
+                    <MessageCircleHeart size={16} className="mt-0.5 shrink-0 text-brand" />
                     <p className="text-[12.5px] leading-relaxed text-ink/70">{plan.tips}</p>
                   </motion.div>
                 )}
 
                 {/* 操作行 */}
                 <div className="mt-5 flex flex-wrap gap-2.5">
-                  <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-camel !px-5 !py-2.5 text-[12.5px]">
+                  <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-hot !px-5 !py-2.5 text-[12.5px]">
                     <Sparkles size={14} />
                     {plan.imageState === 'done' ? '重拍大片' : '生成大片'}
                   </button>
@@ -240,11 +240,11 @@ export default function Lookbook(props: Props) {
                     disabled={Boolean(props.savedIds[plan.id])}
                     className="btn-ghost !px-5 !py-2.5 text-[12.5px]"
                   >
-                    {props.savedIds[plan.id] ? <BookmarkCheck size={14} className="text-camel-deep" /> : <Bookmark size={14} />}
+                    {props.savedIds[plan.id] ? <BookmarkCheck size={14} className="text-orange-deep" /> : <Bookmark size={14} />}
                     {props.savedIds[plan.id] ? '已入衣橱' : '收藏搭配'}
                   </button>
                   <button onClick={() => props.onShare(plan)} className="btn-ghost !px-5 !py-2.5 text-[12.5px]">
-                    <Share2 size={14} /> OOTD 海报
+                    <Share2 size={14} /> 分享海报
                   </button>
                   <button onClick={props.onRegenerate} disabled={props.regenerating} className="btn-ghost !px-5 !py-2.5 text-[12.5px]">
                     <Shuffle size={14} /> {props.regenerating ? '换装中…' : '换一套'}

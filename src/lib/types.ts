@@ -8,6 +8,7 @@ export interface User {
   username: string;
   avatarUrl: string | null;
   email: string | null;
+  credits?: number | null;
 }
 
 export interface Profile {
@@ -71,10 +72,28 @@ export interface OutfitRecord {
 }
 
 export interface OutfitGenResponse {
-  plans: { scene: string; title: string; concept: string; layers: Layers; tips: string; imagePrompt: string; violations?: string[] }[];
+  plans: {
+    scene: string;
+    title: string;
+    concept: string;
+    layers: Layers;
+    tips: string;
+    imagePrompt: string;
+    imageUrl?: string | null;
+    violations?: string[];
+  }[];
   degraded: boolean;
   model: string | null;
   adjustedFeelsLike: number;
   bandLabel: string;
   bandAdvice: string;
+  cached?: boolean;
+  dayKey?: string;
+  city?: string | null;
+}
+
+export interface DailyCityResponse {
+  dayKey: string;
+  cities: { city: string; temperature: number; weatherDesc: string | null; updatedAt: string }[];
+  current: (OutfitGenResponse & { id: string; city: string; temperature: number; updatedAt: string }) | null;
 }

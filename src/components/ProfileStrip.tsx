@@ -24,12 +24,12 @@ export default function ProfileStrip({ profile, scene, onScene, onEdit, onGenera
     <div className="card flex h-full flex-col p-6 md:p-8">
       <div className="flex items-start justify-between">
         <div>
-          <p className="kicker">Personal Profile</p>
-          <h2 className="mt-1.5 font-display text-xl font-bold">你的风格画像</h2>
+          <p className="kicker">个人画像</p>
+          <h2 className="mt-1.5 text-xl font-bold">你的风格画像</h2>
         </div>
         <button
           onClick={onEdit}
-          className="flex h-9 items-center gap-1.5 rounded-full border border-ink/12 px-3.5 text-[12px] font-medium transition-all hover:border-camel hover:text-camel-deep"
+          className="flex h-9 items-center gap-1.5 rounded-full border border-ink/12 px-3.5 text-[12px] font-medium transition-all hover:border-orange hover:text-orange-deep"
         >
           <Pencil size={13} /> 编辑
         </button>
@@ -62,7 +62,7 @@ export default function ProfileStrip({ profile, scene, onScene, onEdit, onGenera
         </div>
       </div>
 
-      <div className="my-5 border-t border-hairline" />
+      <div className="my-5 border-t border-line" />
 
       <p className="kicker-ink">今日场景</p>
       <div className="mt-2.5 flex flex-wrap gap-2">
@@ -81,7 +81,7 @@ export default function ProfileStrip({ profile, scene, onScene, onEdit, onGenera
         <button onClick={onGenerate} disabled={generating || !canGenerate} className="btn-primary w-full !py-4">
           {generating ? (
             <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-oat/40 border-t-oat" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-page/40 border-t-page" />
               正在生成穿搭方案…
             </>
           ) : (

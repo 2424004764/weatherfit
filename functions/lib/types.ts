@@ -3,20 +3,19 @@
 export interface Env {
   DB: D1Database;
   IMAGES: R2Bucket;
-  // OAuth(非敏感,wrangler.toml [vars])
+  // OAuth & 统一 AI 网关(非敏感,wrangler.toml [vars])
   OAUTH_AUTHORIZE_URL: string;
   OAUTH_TOKEN_URL: string;
   OAUTH_USERINFO_URL: string;
+  AI_GATEWAY_BASE_URL?: string;
+  AI_GATEWAY_NATIVE_URL?: string;
+  AI_GATEWAY_LLM_GROUP?: string;
+  AI_GATEWAY_IMAGE_GROUP?: string;
   // 敏感(wrangler pages secret put)
   SESSION_SECRET?: string;
   OAUTH_CLIENT_ID?: string;
   OAUTH_CLIENT_SECRET?: string;
-  AI_BASE_URL?: string;
-  AI_API_KEY?: string;
-  AI_MODEL?: string;
-  IMAGE_AI_BASE_URL?: string;
-  IMAGE_AI_API_KEY?: string;
-  IMAGE_AI_MODEL?: string;
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export interface HandlerContext {

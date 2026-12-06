@@ -12,69 +12,71 @@ html {
 }
 
 body {
-  @apply bg-oat text-ink font-body antialiased;
+  @apply bg-page font-body text-ink antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: #c5a880;
+  background: #2f7cf6;
   color: #fff;
 }
 
-/* ── 细滚动条(高级感)────────────────────────────────── */
+/* ── 滚动条 ─────────────────────────────────────────────── */
 *::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 *::-webkit-scrollbar-track {
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: #d9d4cc;
+  background: #c9d6ea;
   border-radius: 99px;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: #c5a880;
+  background: #2f7cf6;
 }
 
 @layer components {
-  /* 杂志 kicker:小型大写字距拉开 */
+  /* 栏目小标签:中文加粗小字,品牌橙 */
   .kicker {
-    @apply text-[11px] font-semibold uppercase tracking-widest2 text-camel-deep;
+    @apply text-xs font-bold text-orange;
   }
   .kicker-ink {
-    @apply text-[11px] font-semibold uppercase tracking-widest2 text-ink/60;
+    @apply text-xs font-bold text-ink/45;
   }
 
-  /* 白卡片 */
+  /* 白卡片:大圆角 + 浅投影 */
   .card {
-    @apply rounded-card bg-ivory shadow-card shadow-insetline;
+    @apply rounded-card bg-white shadow-card;
   }
 
+  /* 主按钮:天气蓝渐变 */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-7 py-3.5 text-sm font-semibold text-oat transition-all duration-300 hover:bg-black hover:shadow-lift active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
-  }
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-ivory/60 px-6 py-3.5 text-sm font-medium text-ink transition-all duration-300 hover:border-ink/40 hover:bg-ivory active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
-  }
-  .btn-camel {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-camel px-7 py-3.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-camel-deep hover:shadow-lift active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand to-brand-light px-7 py-3.5 text-sm font-bold text-white shadow-brand transition-all duration-300 hover:brightness-105 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
   }
 
+  /* 次按钮:浅灰蓝填充 */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#EEF2F8] px-6 py-3.5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-[#E3EAF4] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  /* 强调按钮:活力橙渐变 */
+  .btn-hot {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-orange to-[#FF9A3D] px-7 py-3.5 text-sm font-bold text-white shadow-hot transition-all duration-300 hover:brightness-105 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  /* 选项胶囊 */
   .chip {
-    @apply inline-flex cursor-pointer select-none items-center gap-1 rounded-full border border-ink/12 bg-ivory px-3.5 py-1.5 text-xs font-medium text-ink/75 transition-all duration-200 hover:border-camel hover:text-ink;
+    @apply inline-flex cursor-pointer select-none items-center gap-1 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-medium text-ink/75 transition-all duration-200 hover:border-brand hover:text-brand-deep;
   }
   .chip-active {
-    @apply border-camel bg-camel text-white hover:text-white;
+    @apply border-brand bg-brand text-white hover:text-white;
   }
 
-  .hairline-t {
-    @apply border-t border-hairline;
-  }
-
-  /* 骨架屏 shimmer */
+  /* 骨架屏 shimmer(蓝灰) */
   .shimmer {
-    background: linear-gradient(100deg, #efece7 40%, #f8f6f2 50%, #efece7 60%);
+    background: linear-gradient(100deg, #e9eef6 40%, #f6f9fd 50%, #e9eef6 60%);
     background-size: 200% 100%;
     animation: shimmer 1.6s linear infinite;
   }
@@ -97,21 +99,4 @@ body {
 }
 .kenburns {
   animation: kenburns 9s ease-out forwards;
-}
-
-/* 纸张肌理(极细噪点) */
-.paper-grain::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 60;
-  opacity: 0.028;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* 竖排装饰文字 */
-.vertical-rl {
-  writing-mode: vertical-rl;
-  letter-spacing: 0.5em;
 }

@@ -19,14 +19,13 @@ bucket_name = "weatherfit-images"
 OAUTH_AUTHORIZE_URL = "https://tool.fologde.com/oauth/authorize"
 OAUTH_TOKEN_URL = "https://tool.fologde.com/api/oauth/token"
 OAUTH_USERINFO_URL = "https://tool.fologde.com/api/oauth/userinfo"
+AI_GATEWAY_BASE_URL = "https://tool.fologde.com/api/ai-gateway/v1"
+AI_GATEWAY_NATIVE_URL = "https://tool.fologde.com/api/ai-gateway"
+AI_GATEWAY_LLM_GROUP = "weatherfit:outfit"
+AI_GATEWAY_IMAGE_GROUP = "weatherfit:image"
 
 # ── 敏感信息通过 `wrangler pages secret put <NAME>` 配置 ──────
-#   SESSION_SECRET       会话签名密钥(随机 32+ 字符)
-#   OAUTH_CLIENT_ID      tool.fologde.com OAuth client_id (tc_xxx)
-#   OAUTH_CLIENT_SECRET  OAuth client_secret (tcs_xxx)
-#   AI_BASE_URL          OpenAI 兼容接口(含 /v1,如 https://apihub.agnes-ai.com/v1)
-#   AI_API_KEY           LLM Key
-#   AI_MODEL             如 agnes-3.0-flash
-#   IMAGE_AI_BASE_URL    生图接口(含 /v1)
-#   IMAGE_AI_API_KEY     生图 Key
-#   IMAGE_AI_MODEL       如 agnes-image-2.5-flash
+#   SESSION_SECRET        会话签名密钥(随机 32+ 字符)
+#   OAUTH_CLIENT_ID       tool.fologde.com OAuth client_id (tc_xxx)
+#   OAUTH_CLIENT_SECRET   OAuth client_secret (tcs_xxx)
+#   TURNSTILE_SECRET_KEY  Cloudflare Turnstile Secret Key

@@ -1,14 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#1A1A1A"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5BA6FF"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
   <!-- temperature stem -->
-  <rect x="30" y="10" width="4" height="22" rx="2" fill="#C5A880"/>
+  <rect x="30" y="10" width="4" height="22" rx="2" fill="#FFFFFF"/>
   <!-- bulb -->
-  <circle cx="32" cy="40" r="9" fill="#C5A880"/>
-  <circle cx="32" cy="40" r="4.5" fill="#1A1A1A"/>
+  <circle cx="32" cy="40" r="9" fill="#FFFFFF"/>
+  <circle cx="32" cy="40" r="4.5" fill="#FF7A00"/>
   <!-- ticks -->
-  <rect x="20" y="16" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
-  <rect x="20" y="24" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
-  <rect x="20" y="32" width="7" height="2.5" rx="1.25" fill="#F9F8F6" opacity="0.85"/>
+  <rect x="20" y="16" width="7" height="2.5" rx="1.25" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="20" y="24" width="7" height="2.5" rx="1.25" fill="#FFFFFF" opacity="0.85"/>
+  <rect x="20" y="32" width="7" height="2.5" rx="1.25" fill="#FFFFFF" opacity="0.85"/>
   <!-- hanger hook -->
-  <path d="M42 14c0-3 2.2-5 5-5s5 2 5 5" stroke="#F9F8F6" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <path d="M42 14c0-3 2.2-5 5-5s5 2 5 5" stroke="#FFD34D" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.95"/>
 </svg>

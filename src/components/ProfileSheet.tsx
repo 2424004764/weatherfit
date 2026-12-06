@@ -75,14 +75,14 @@ export default function ProfileSheet({ open, profile, onClose, onSaved, onError 
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] bg-oat shadow-lift md:bottom-4 md:rounded-[28px]"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-[28px] bg-page shadow-lift md:bottom-4 md:rounded-[28px]"
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-hairline bg-oat/95 px-6 py-4 backdrop-blur md:px-8">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-page/95 px-6 py-4 backdrop-blur md:px-8">
               <div>
-                <p className="kicker">Personal Profile</p>
-                <h2 className="font-display text-lg font-bold">身形与风格设置</h2>
+                <p className="kicker">个人画像</p>
+                <h2 className="text-lg font-bold">身形与风格设置</h2>
               </div>
-              <button onClick={onClose} aria-label="关闭" className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-ivory">
+              <button onClick={onClose} aria-label="关闭" className="flex h-9 w-9 items-center justify-center rounded-full border border-ink/12 bg-white">
                 <X size={16} />
               </button>
             </div>
@@ -97,11 +97,11 @@ export default function ProfileSheet({ open, profile, onClose, onSaved, onError 
                       key={g.id}
                       onClick={() => setGender(g.id)}
                       className={`rounded-2xl border px-3 py-3.5 text-center transition-all ${
-                        gender === g.id ? 'border-camel bg-camel-faint' : 'border-ink/12 bg-ivory hover:border-ink/30'
+                        gender === g.id ? 'border-orange bg-orange-faint' : 'border-ink/12 bg-white hover:border-ink/30'
                       }`}
                     >
                       <p className="text-sm font-semibold">{g.label}</p>
-                      <p className="mt-0.5 text-[10px] uppercase tracking-widest text-ink/40">{g.note}</p>
+                      <p className="mt-0.5 text-[11px] text-ink/45">{g.note}</p>
                     </button>
                   ))}
                 </div>
@@ -116,7 +116,7 @@ export default function ProfileSheet({ open, profile, onClose, onSaved, onError 
                       key={c.id}
                       onClick={() => setCold(c.id)}
                       className={`rounded-2xl border px-3 py-3.5 text-center transition-all ${
-                        cold === c.id ? 'border-camel bg-camel-faint' : 'border-ink/12 bg-ivory hover:border-ink/30'
+                        cold === c.id ? 'border-orange bg-orange-faint' : 'border-ink/12 bg-white hover:border-ink/30'
                       }`}
                     >
                       <p className="text-sm font-semibold">{c.label}</p>
@@ -160,7 +160,7 @@ export default function ProfileSheet({ open, profile, onClose, onSaved, onError 
                     </button>
                   ))}
                 </div>
-                <div className="mt-3 flex h-10 items-center gap-2 rounded-full border border-ink/12 bg-ivory px-4 focus-within:border-camel">
+                <div className="mt-3 flex h-10 items-center gap-2 rounded-full border border-ink/12 bg-white px-4 focus-within:border-orange">
                   <input
                     value={customTag}
                     onChange={(e) => setCustomTag(e.target.value)}
@@ -168,7 +168,7 @@ export default function ProfileSheet({ open, profile, onClose, onSaved, onError 
                     placeholder="自定义禁忌,如:不穿皮草、拒绝logo…"
                     className="w-full bg-transparent text-[13px] outline-none placeholder:text-ink/35"
                   />
-                  <button onClick={() => addTag(customTag)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-oat" aria-label="添加禁忌">
+                  <button onClick={() => addTag(customTag)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-page" aria-label="添加禁忌">
                     <Plus size={14} />
                   </button>
                 </div>

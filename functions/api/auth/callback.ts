@@ -8,7 +8,7 @@ import {
   redirect,
   sessionCookie,
 } from '../../lib/auth';
-import { upsertUser } from '../../lib/db';
+import { saveUserOAuthTokens, upsertUser } from '../../lib/db';
 import type { Env, HandlerContext } from '../../lib/types';
 
 interface TokenResponse {
@@ -88,12 +88,18 @@ export async function onRequestGet(ctx: HandlerContext): Promise<Response> {
   const oauthId = String(userinfo.sub ?? userinfo.id ?? '');
   if (!oauthId) return redirect(`${origin}/?auth_error=no_sub`, { 'Set-Cookie': clearedStateCookie() });
 
-  // 3) 本地建档 + 签发会话
+  // 3) 本地建档 + 保存 OAuth 令牌(供后端代理调用主站统一 AI 网关) + 签发会话
   const user = await upsertUser(env, {
     oauthId,
     username: userinfo.username ?? null,
     avatar: userinfo.avatar ?? null,
     email: userinfo.email ?? null,
+  });
+  const expiresIn = typeof tokenData.expires_in === 'number' && tokenData.expires_in > 0 ? tokenData.expires_in : 7200;
+  await saveUserOAuthTokens(env, user.id, {
+    accessToken: tokenData.access_token,
+    refreshToken: tokenData.refresh_token ?? null,
+    expiresAt: Date.now() + expiresIn * 1000,
   });
   const sessionToken = await createSessionToken(user.id, env);
 

@@ -1,5 +1,6 @@
 // ── API 封装(同源 /api/*)───────────────────────────────────
-import type { OutfitGenResponse, OutfitRecord, Plan, Profile, User, WeatherCtx } from './types';
+import type { DailyCityResponse, OutfitGenResponse, OutfitRecord, Plan, Profile, User, WeatherCtx } from './types';
+import { getTurnstileToken } from './turnstile';
 
 export class ApiError extends Error {
   status: number;
@@ -46,6 +47,7 @@ export interface GenOutfitsPayload {
   city?: string | null;
   scene?: string | null;
   variationSeed?: number;
+  force?: boolean;
 }
 
 export const api = {
@@ -60,10 +62,26 @@ export const api = {
 
   saveProfile: (profile: Partial<Profile>) => send<{ profile: Profile }>('PUT', '/api/profile', profile),
 
-  generateOutfits: (payload: GenOutfitsPayload) => send<OutfitGenResponse>('POST', '/api/ai/outfit', payload),
+  generateOutfits: async (payload: GenOutfitsPayload) => {
+    const turnstileToken = await getTurnstileToken('outfit');
+    return send<OutfitGenResponse>('POST', '/api/ai/outfit', { ...payload, turnstileToken });
+  },
 
-  generateImage: (prompt: string, ratio = '3:4') =>
-    send<{ imageUrl: string; key: string }>('POST', '/api/ai/generate-image', { prompt, ratio }),
+  getDailyOutfits: (city?: string) =>
+    get<DailyCityResponse>(`/api/ai/daily${city ? `?city=${encodeURIComponent(city)}` : ''}`),
+
+  saveDailyImage: (city: string, planIndex: number, imageUrl: string) =>
+    send<{ ok: boolean }>('PATCH', '/api/ai/daily', { city, planIndex, imageUrl }),
+
+  generateImage: async (city: string, planIndex: number, ratio = '3:4') => {
+    const turnstileToken = await getTurnstileToken('generate_image');
+    return send<{ imageUrl: string; key: string }>('POST', '/api/ai/generate-image', {
+      city,
+      planIndex,
+      ratio,
+      turnstileToken,
+    });
+  },
 
   listOutfits: (favoriteOnly: boolean) =>
     get<{ outfits: OutfitRecord[] }>(`/api/outfits${favoriteOnly ? '?favorite=1' : ''}`),

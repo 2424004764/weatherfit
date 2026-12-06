@@ -4,12 +4,13 @@
   "version": "1.0.0",
   "type": "module",
   "description": "OOTD·气温穿搭镜 / WeatherFit — AI 气温穿搭与试衣大片生成",
+  "packageManager": "pnpm@12.4.2",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.functions.json",
-    "build": "npm run typecheck && vite build",
+    "build": "pnpm run typecheck && vite build",
     "preview": "wrangler pages dev",
-    "deploy": "npm run build && wrangler pages deploy"
+    "deploy": "pnpm run build && wrangler pages deploy"
   },
   "dependencies": {
     "framer-motion": "^11.11.17",

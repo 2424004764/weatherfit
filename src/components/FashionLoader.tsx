@@ -28,7 +28,7 @@ export default function FashionLoader({ lines, aspect = 'aspect-[3/4]' }: { line
           {[0, 1, 2].map((d) => (
             <motion.span
               key={d}
-              className="h-2 w-2 rounded-full bg-camel"
+              className="h-2 w-2 rounded-full bg-orange"
               animate={{ y: [0, -8, 0], opacity: [0.4, 1, 0.4] }}
               transition={{ duration: 1.1, repeat: Infinity, delay: d * 0.16, ease: 'easeInOut' }}
             />
@@ -38,7 +38,7 @@ export default function FashionLoader({ lines, aspect = 'aspect-[3/4]' }: { line
           key={i}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="px-8 text-center font-display text-[13px] italic text-ink/55"
+          className="px-8 text-center text-[13px] font-medium text-ink/55"
         >
           {copy[i]}
         </motion.p>

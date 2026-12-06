@@ -50,8 +50,8 @@ npx wrangler r2 bucket create weatherfit-images
 npx wrangler pages project create weatherfit --production-branch=main
 
 # 构建 & 部署
-npm run build
-npx wrangler pages deploy
+pnpm run build
+pnpm exec wrangler pages deploy
 ```
 
 > 多账号环境请在命令前加 `set CLOUDFLARE_ACCOUNT_ID=<你的账号ID>`
@@ -84,10 +84,10 @@ npx wrangler pages secret put IMAGE_AI_MODEL       # 如 agnes-image-2.5-flash
 ## 💻 本地开发
 
 ```bash
-npm install
-npm run dev        # 纯前端(无后端)
-npm run preview    # wrangler pages dev:Functions + D1/R2 本地模拟 + .dev.vars
-npm run build      # typecheck(前端+Functions) + vite build
+pnpm install
+pnpm run dev        # 纯前端(无后端)
+pnpm run preview    # wrangler pages dev:Functions + D1/R2 本地模拟 + .dev.vars
+pnpm run build      # typecheck(前端+Functions) + vite build
 ```
 
 ## 🧬 数据库

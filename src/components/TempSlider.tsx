@@ -65,11 +65,11 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
   return (
     <div className="select-none">
       <div className="mb-3 flex items-center justify-between">
-        <span className="kicker-ink flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-white/85">
           <Snowflake size={13} /> −20°C
         </span>
-        <span className="text-[11px] text-ink/45">气温自由模拟 · 拖动即刻预览穿搭</span>
-        <span className="kicker-ink flex items-center gap-1.5">
+        <span className="text-[11px] text-white/70">气温自由模拟 · 拖动即刻预览穿搭</span>
+        <span className="flex items-center gap-1.5 text-xs font-bold text-white/85">
           40°C <Sun size={13} />
         </span>
       </div>
@@ -95,11 +95,11 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
           {ticks.map((t) => (
             <div
               key={t.v}
-              className="absolute bottom-1/2 w-px -translate-y-full bg-ink/20"
+              className="absolute bottom-1/2 w-px -translate-y-full bg-white"
               style={{
                 left: `${((t.v - MIN) / (MAX - MIN)) * 100}%`,
                 height: t.major ? 14 : 7,
-                opacity: t.major ? 0.5 : 0.28,
+                opacity: t.major ? 0.55 : 0.3,
               }}
             />
           ))}
@@ -108,7 +108,7 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
             .map((t) => (
               <span
                 key={`label-${t.v}`}
-                className="absolute top-full mt-1.5 -translate-x-1/2 text-[10px] font-medium text-ink/40"
+                className="absolute top-full mt-1.5 -translate-x-1/2 text-[10px] font-medium text-white/75"
                 style={{ left: `${((t.v - MIN) / (MAX - MIN)) * 100}%` }}
               >
                 {t.v}°
@@ -116,13 +116,12 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
             ))}
         </div>
 
-        {/* 渐变主轨 */}
+        {/* 渐变主轨:冷蓝 → 青 → 黄 → 橙 → 红 */}
         <div
-          className="h-2.5 w-full rounded-full"
+          className="h-2.5 w-full rounded-full ring-1 ring-white/40"
           style={{
             background:
-              'linear-gradient(90deg,#6E93A1 0%,#9FB6B3 22%,#D8C39A 52%,#E0A170 78%,#D97D4F 100%)',
-            boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.08)',
+              'linear-gradient(90deg,#3D8BFF 0%,#00C2A8 30%,#FFD34D 55%,#FF9A3D 78%,#FF4D5E 100%)',
           }}
         />
 
@@ -132,8 +131,8 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
             className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${livePct}%` }}
           >
-            <div className="h-4 w-4 rounded-full border-2 border-ivory bg-ink shadow" />
-            <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-2 py-0.5 text-[10px] font-semibold text-oat">
+            <div className="h-4 w-4 rounded-full border-2 border-white bg-orange shadow" />
+            <span className="absolute left-1/2 top-7 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-ink">
               实况 {liveTemp}°
             </span>
           </div>
@@ -145,10 +144,10 @@ export default function TempSlider({ value, liveTemp, onChange }: Props) {
           style={{ left: `${pct}%` }}
         >
           <div className="relative flex flex-col items-center">
-            <div className="mb-2 rounded-full bg-camel px-3 py-1 font-display text-sm font-bold text-white shadow-lift">
+            <div className="mb-2 rounded-full bg-orange px-3 py-1 text-sm font-bold text-white shadow-lift">
               {value % 1 === 0 ? value : value.toFixed(1)}°C
             </div>
-            <div className="h-7 w-7 rounded-full border-[3px] border-camel bg-ivory shadow-lift ring-4 ring-camel/15" />
+            <div className="h-7 w-7 rounded-full border-[3px] border-orange bg-white shadow-lift ring-4 ring-white/30" />
           </div>
         </div>
       </div>

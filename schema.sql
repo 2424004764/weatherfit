@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS users (
     username TEXT,
     avatar_url TEXT,
     email TEXT,
+    oauth_access_token TEXT,
+    oauth_refresh_token TEXT,
+    oauth_token_expires_at INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
@@ -45,3 +48,21 @@ CREATE TABLE IF NOT EXISTS outfit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_outfits_user ON outfit_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_outfits_fav ON outfit_logs(user_id, is_favorite);
+
+-- 4. 当日按城市缓存穿搭记录(每天每城仅保留 1 条)
+CREATE TABLE IF NOT EXISTS daily_city_outfits (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    day_key TEXT NOT NULL,
+    city_name TEXT NOT NULL,
+    temperature REAL NOT NULL,
+    weather_desc TEXT,
+    scene TEXT,
+    plans_json TEXT NOT NULL,
+    meta_json TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, day_key, city_name),
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_daily_city_user_day ON daily_city_outfits(user_id, day_key);

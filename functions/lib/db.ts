@@ -14,6 +14,9 @@ export interface UserRow {
   username: string | null;
   avatar_url: string | null;
   email: string | null;
+  oauth_access_token?: string | null;
+  oauth_refresh_token?: string | null;
+  oauth_token_expires_at?: number | null;
 }
 
 export async function upsertUser(
@@ -43,6 +46,36 @@ export async function upsertUser(
 
 export async function getUserById(env: Env, id: string): Promise<UserRow | null> {
   return env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+}
+
+export async function saveUserOAuthTokens(
+  env: Env,
+  userId: string,
+  tokens: { accessToken: string; refreshToken?: string | null; expiresAt: number }
+): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE users
+     SET oauth_access_token = ?1,
+         oauth_refresh_token = COALESCE(?2, oauth_refresh_token),
+         oauth_token_expires_at = ?3,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?4`
+  )
+    .bind(tokens.accessToken, tokens.refreshToken ?? null, tokens.expiresAt, userId)
+    .run();
+}
+
+export async function clearUserOAuthTokens(env: Env, userId: string): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE users
+     SET oauth_access_token = NULL,
+         oauth_refresh_token = NULL,
+         oauth_token_expires_at = NULL,
+         updated_at = CURRENT_TIMESTAMP
+     WHERE id = ?1`
+  )
+    .bind(userId)
+    .run();
 }
 
 // ── user_profiles ────────────────────────────────────────────
@@ -170,6 +203,137 @@ export async function deleteOutfit(env: Env, userId: string, outfitId: string): 
     .bind(userId, outfitId)
     .run();
   return (result.meta.changes ?? 0) > 0;
+}
+
+// ── daily_city_outfits (当日按城市唯一缓存)────────────────────
+
+export interface DailyCityOutfitRow {
+  id: string;
+  user_id: string;
+  day_key: string;
+  city_name: string;
+  temperature: number;
+  weather_desc: string | null;
+  scene: string | null;
+  plans_json: string;
+  meta_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** 北京时间当日键 YYYY-MM-DD */
+export function todayKey(): string {
+  const d = new Date(Date.now() + 8 * 3600_000);
+  return d.toISOString().slice(0, 10);
+}
+
+/** 城市名归一化(去空白与末尾"市") */
+export function normalizeCityName(city?: string | null): string {
+  const s = (city ?? '').trim().replace(/市$/, '');
+  return s || '未知城市';
+}
+
+export async function getDailyCityOutfit(
+  env: Env,
+  userId: string,
+  cityName: string,
+  dayKey = todayKey()
+): Promise<DailyCityOutfitRow | null> {
+  const norm = normalizeCityName(cityName);
+  return env.DB.prepare(
+    'SELECT * FROM daily_city_outfits WHERE user_id = ?1 AND day_key = ?2 AND city_name = ?3'
+  )
+    .bind(userId, dayKey, norm)
+    .first<DailyCityOutfitRow>();
+}
+
+export async function listTodayCityOutfits(
+  env: Env,
+  userId: string,
+  dayKey = todayKey()
+): Promise<DailyCityOutfitRow[]> {
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM daily_city_outfits WHERE user_id = ?1 AND day_key = ?2 ORDER BY updated_at DESC'
+  )
+    .bind(userId, dayKey)
+    .all<DailyCityOutfitRow>();
+  return results || [];
+}
+
+export async function upsertDailyCityOutfit(
+  env: Env,
+  userId: string,
+  input: {
+    cityName: string;
+    temperature: number;
+    weatherDesc?: string | null;
+    scene?: string | null;
+    plans: unknown[];
+    meta: Record<string, unknown>;
+    dayKey?: string;
+  }
+): Promise<DailyCityOutfitRow> {
+  const dayKey = input.dayKey || todayKey();
+  const norm = normalizeCityName(input.cityName);
+  const id = newId('dc');
+
+  // 只保留今天的记录,顺手清理往日缓存
+  await env.DB.prepare('DELETE FROM daily_city_outfits WHERE user_id = ?1 AND day_key < ?2')
+    .bind(userId, dayKey)
+    .run();
+
+  await env.DB.prepare(
+    `INSERT INTO daily_city_outfits
+       (id, user_id, day_key, city_name, temperature, weather_desc, scene, plans_json, meta_json, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, CURRENT_TIMESTAMP)
+     ON CONFLICT(user_id, day_key, city_name) DO UPDATE SET
+       temperature = excluded.temperature,
+       weather_desc = excluded.weather_desc,
+       scene = excluded.scene,
+       plans_json = excluded.plans_json,
+       meta_json = excluded.meta_json,
+       updated_at = CURRENT_TIMESTAMP`
+  )
+    .bind(
+      id,
+      userId,
+      dayKey,
+      norm,
+      input.temperature,
+      input.weatherDesc ?? null,
+      input.scene ?? null,
+      JSON.stringify(input.plans),
+      JSON.stringify(input.meta)
+    )
+    .run();
+
+  return (await getDailyCityOutfit(env, userId, norm, dayKey))!;
+}
+
+export async function updateDailyCityPlanImage(
+  env: Env,
+  userId: string,
+  cityName: string,
+  planIndex: number,
+  imageUrl: string,
+  dayKey = todayKey()
+): Promise<boolean> {
+  const row = await getDailyCityOutfit(env, userId, cityName, dayKey);
+  if (!row) return false;
+  let plans: any[];
+  try {
+    plans = JSON.parse(row.plans_json);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(plans) || !plans[planIndex]) return false;
+  plans[planIndex] = { ...plans[planIndex], imageUrl };
+  await env.DB.prepare(
+    'UPDATE daily_city_outfits SET plans_json = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2'
+  )
+    .bind(JSON.stringify(plans), row.id)
+    .run();
+  return true;
 }
 
 // ── utils ────────────────────────────────────────────────────

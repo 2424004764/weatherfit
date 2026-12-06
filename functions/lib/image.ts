@@ -1,6 +1,10 @@
-// ── 文生图:调用生图 API 并落盘 R2 ────────────────────────────
+// ── 文生图:统一走主站 AI 网关(原生 image_gen 端点)并落盘 R2 ──
 import { fetchWithRetry } from './httpretry';
+import { OAuthReauthError } from './llm';
 import type { Env } from './types';
+
+const DEFAULT_GATEWAY_NATIVE_URL = 'https://tool.fologde.com/api/ai-gateway';
+const DEFAULT_GATEWAY_IMAGE_GROUP = 'weatherfit:image';
 
 const QUALITY_TAIL =
   'Editorial fashion magazine aesthetic, shot on 85mm lens, soft natural light, clean composition, photorealistic, ultra detailed fabric texture, vertical portrait orientation, no text, no watermark, no logo.';
@@ -11,15 +15,6 @@ export interface ImageResult {
   revisedPrompt?: string | null;
 }
 
-export function imageAiConfigured(env: Env): boolean {
-  return Boolean(env.IMAGE_AI_BASE_URL?.trim() && env.IMAGE_AI_API_KEY?.trim() && env.IMAGE_AI_MODEL?.trim());
-}
-
-export function apiBase(base: string): string {
-  const b = base.trim().replace(/\/+$/, '');
-  return /\/v\d+$/.test(b) ? b : `${b}/v1`;
-}
-
 function extFromContentType(ct: string | null): string {
   if (!ct) return 'png';
   if (ct.includes('jpeg') || ct.includes('jpg')) return 'jpg';
@@ -27,64 +22,100 @@ function extFromContentType(ct: string | null): string {
   return 'png';
 }
 
+function sizeForRatio(ratio: string): string {
+  switch (ratio) {
+    case '1:1':
+      return '1024x1024';
+    case '16:9':
+      return '1280x720';
+    case '9:16':
+      return '720x1280';
+    case '3:4':
+    default:
+      return '768x1024';
+  }
+}
+
 export async function generateAndStoreImage(
   env: Env,
   userId: string,
   prompt: string,
+  oauthAccessToken: string,
   ratio = '3:4'
 ): Promise<ImageResult> {
-  if (!imageAiConfigured(env)) {
-    throw Object.assign(new Error('IMAGE_AI_NOT_CONFIGURED'), { code: 'IMAGE_AI_NOT_CONFIGURED' });
-  }
+  const url = env.AI_GATEWAY_NATIVE_URL?.trim() || DEFAULT_GATEWAY_NATIVE_URL;
+  const group = env.AI_GATEWAY_IMAGE_GROUP?.trim() || DEFAULT_GATEWAY_IMAGE_GROUP;
 
-  const url = `${apiBase(env.IMAGE_AI_BASE_URL!)}/images/generations`;
   const resp = await fetchWithRetry(
     url,
     {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${env.IMAGE_AI_API_KEY!.trim()}`,
+        'Authorization': `Bearer ${oauthAccessToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: env.IMAGE_AI_MODEL!.trim(),
-        prompt: `${prompt.trim()} ${QUALITY_TAIL}`,
-        size: '1K',
-        ratio,
-        extra_body: { response_format: 'url' },
+        capability: 'image_gen',
+        group,
+        payload: {
+          prompt: `${prompt.trim()} ${QUALITY_TAIL}`,
+          size: sizeForRatio(ratio),
+          ratio,
+        },
+        timeout_ms: 60_000,
       }),
     },
-    { attempts: 2, baseDelayMs: 1600, timeoutMs: 55_000 }
+    { attempts: 2, baseDelayMs: 1600, timeoutMs: 65_000 }
   );
+
+  if (resp.status === 401 || resp.status === 403) {
+    const bodyText = (await resp.text().catch(() => '')).slice(0, 200);
+    throw new OAuthReauthError(`AI 网关生图鉴权失败(${resp.status})，请重新登录授权${bodyText ? `: ${bodyText}` : ''}`);
+  }
 
   if (!resp.ok) {
     const body = await resp.text();
-    throw Object.assign(new Error(`IMAGE_API_HTTP_${resp.status}: ${body.slice(0, 240)}`), {
+    throw Object.assign(new Error(`IMAGE_GATEWAY_HTTP_${resp.status}: ${body.slice(0, 240)}`), {
       code: 'IMAGE_API_ERROR',
     });
   }
 
-  const data = (await resp.json()) as {
-    data?: { url?: string | null; b64_json?: string | null; revised_prompt?: string | null }[];
+  const resJson = (await resp.json()) as {
+    ok?: boolean;
+    error?: string;
+    message?: string;
+    data?: { image_url?: string | null; b64_json?: string | null; revised_prompt?: string | null };
   };
-  const item = data.data?.[0];
-  if (!item) throw Object.assign(new Error('IMAGE_API_EMPTY'), { code: 'IMAGE_API_ERROR' });
+
+  if (resJson.ok === false) {
+    throw Object.assign(new Error(`IMAGE_GATEWAY_ERR: ${resJson.message || resJson.error || 'unknown'}`), {
+      code: 'IMAGE_API_ERROR',
+    });
+  }
+
+  const imageUrlOrData = resJson.data?.image_url ?? null;
+  const b64Json = resJson.data?.b64_json ?? null;
 
   let bytes: Uint8Array;
   let contentType = 'image/png';
-  if (item.url) {
+
+  if (imageUrlOrData && imageUrlOrData.startsWith('data:image/')) {
+    const m = imageUrlOrData.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
+    if (m) contentType = m[1];
+    bytes = base64ToBytes(imageUrlOrData);
+  } else if (imageUrlOrData) {
     const imgResp = await fetchWithRetry(
-      item.url,
+      imageUrlOrData,
       { signal: undefined },
       { attempts: 2, baseDelayMs: 1200, timeoutMs: 60_000, retryOn: (s) => s === 429 || s >= 500 }
     );
     if (!imgResp.ok) throw Object.assign(new Error(`IMAGE_FETCH_HTTP_${imgResp.status}`), { code: 'IMAGE_FETCH_ERROR' });
     contentType = imgResp.headers.get('Content-Type') || 'image/png';
     bytes = new Uint8Array(await imgResp.arrayBuffer());
-  } else if (item.b64_json) {
-    bytes = base64ToBytes(item.b64_json);
+  } else if (b64Json) {
+    bytes = base64ToBytes(b64Json);
   } else {
-    throw Object.assign(new Error('IMAGE_API_NO_CONTENT'), { code: 'IMAGE_API_ERROR' });
+    throw Object.assign(new Error('IMAGE_GATEWAY_NO_CONTENT'), { code: 'IMAGE_API_ERROR' });
   }
 
   if (bytes.byteLength < 1024) {
@@ -97,11 +128,11 @@ export async function generateAndStoreImage(
     httpMetadata: { contentType: contentType.startsWith('image/') ? contentType : `image/${ext}` },
   });
 
-  return { imageUrl: `/api/image/${key}`, key, revisedPrompt: item.revised_prompt ?? null };
+  return { imageUrl: `/api/image/${key}`, key, revisedPrompt: resJson.data?.revised_prompt ?? null };
 }
 
 function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64.replace(/^data:image\/\w+;base64,/, ''));
+  const bin = atob(b64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, ''));
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
