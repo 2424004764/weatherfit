@@ -9,6 +9,19 @@ Cloudflare Pages + Pages Functions + D1 + R2 全 Serverless 架构。
 
 ---
 
+## 📸 界面预览
+
+### 首页 · 温感对照与画册预览
+![WeatherFit 首页](./docs/screenshots/landing-hero.png)
+
+### AI 穿搭推荐 · 盛夏三套方案与实景大片
+![AI 穿搭大片](./docs/screenshots/lookbook-ai.jpg)
+
+### 核心特性一览
+![核心特性](./docs/screenshots/landing-features.png)
+
+---
+
 ## ✨ 功能总览
 
 | 模块 | 说明 |
@@ -61,16 +74,13 @@ pnpm exec wrangler pages deploy
 非敏感变量在 `wrangler.toml [vars]`(OAuth 端点 URL),其余均为 secrets:
 
 ```bash
-npx wrangler pages secret put SESSION_SECRET       # 随机 48+ 位 hex(会话签名)
-npx wrangler pages secret put OAUTH_CLIENT_ID      # tc_xxxx(tool.fologde.com 后台)
-npx wrangler pages secret put OAUTH_CLIENT_SECRET  # tcs_xxxx
-npx wrangler pages secret put AI_BASE_URL          # 如 https://apihub.agnes-ai.com/v1
-npx wrangler pages secret put AI_API_KEY
-npx wrangler pages secret put AI_MODEL             # 如 agnes-3.0-flash
-npx wrangler pages secret put IMAGE_AI_BASE_URL    # 如 https://apihub.agnes-ai.com/v1
-npx wrangler pages secret put IMAGE_AI_API_KEY
-npx wrangler pages secret put IMAGE_AI_MODEL       # 如 agnes-image-2.5-flash
+npx wrangler pages secret put SESSION_SECRET        # 随机 48+ 位 hex(会话签名)
+npx wrangler pages secret put OAUTH_CLIENT_ID       # tc_xxxx(tool.fologde.com 后台)
+npx wrangler pages secret put OAUTH_CLIENT_SECRET   # tcs_xxxx
+npx wrangler pages secret put TURNSTILE_SECRET_KEY  # Cloudflare Turnstile Secret Key(防重放)
 ```
+
+> AI 生文与生图全部经由后端代理调用主站统一 AI 网关（`tool.fologde.com/api/ai-gateway`），子站无需配置任何厂商 API Key；调度组与动态价格均由主站后台统一管理。
 
 ### OAuth 应用注册(tool.fologde.com)
 
