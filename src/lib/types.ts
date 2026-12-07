@@ -97,3 +97,23 @@ export interface DailyCityResponse {
   cities: { city: string; temperature: number; weatherDesc: string | null; updatedAt: string }[];
   current: (OutfitGenResponse & { id: string; city: string; temperature: number; updatedAt: string }) | null;
 }
+
+export interface ScenePrice {
+  group_key: string;
+  app_key: string;
+  scene_key: string;
+  name: string;
+  available: boolean;
+  billing_mode: 'free' | 'per_call' | 'per_token';
+  price_per_call?: number;
+  input_price_per_m?: number;
+  output_price_per_m?: number;
+  display_price: string;
+}
+
+export interface PricingResponse {
+  ok: boolean;
+  unit?: string | null;
+  outfit: ScenePrice | null;
+  image: ScenePrice | null;
+}

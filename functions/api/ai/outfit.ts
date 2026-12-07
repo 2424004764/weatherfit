@@ -8,7 +8,7 @@ import {
   todayKey,
   upsertDailyCityOutfit,
 } from '../../lib/db';
-import { generatePlans, OAuthReauthError } from '../../lib/llm';
+import { generatePlans, InsufficientCreditsError, OAuthReauthError } from '../../lib/llm';
 import { getValidOAuthAccessToken } from '../../lib/oauth-token';
 import { verifyTurnstile } from '../../lib/turnstile';
 import type { HandlerContext } from '../../lib/types';
@@ -98,6 +98,9 @@ export async function onRequestPost(ctx: HandlerContext): Promise<Response> {
     if (err instanceof OAuthReauthError) {
       await clearUserOAuthTokens(ctx.env, uid);
       return json({ error: 'reauth_required', message: err.message }, 401);
+    }
+    if (err instanceof InsufficientCreditsError) {
+      return json({ error: 'insufficient_credits', message: err.message }, 402);
     }
     const detail = err instanceof Error ? err.message : String(err);
     console.error('generatePlans failed:', detail);

@@ -1,5 +1,5 @@
 // ── API 封装(同源 /api/*)───────────────────────────────────
-import type { DailyCityResponse, OutfitGenResponse, OutfitRecord, Plan, Profile, User, WeatherCtx } from './types';
+import type { DailyCityResponse, OutfitGenResponse, OutfitRecord, Plan, PricingResponse, Profile, User, WeatherCtx } from './types';
 import { getTurnstileToken } from './turnstile';
 
 export class ApiError extends Error {
@@ -52,6 +52,8 @@ export interface GenOutfitsPayload {
 
 export const api = {
   me: () => get<{ user: User; profile: Profile }>('/api/auth/me'),
+
+  getPricing: () => get<PricingResponse>('/api/ai/pricing'),
 
   login: () => {
     window.location.href = '/api/auth/login';

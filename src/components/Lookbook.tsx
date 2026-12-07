@@ -15,7 +15,7 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
-import type { Plan } from '../lib/types';
+import type { Plan, ScenePrice } from '../lib/types';
 import FashionLoader from './FashionLoader';
 
 interface Meta {
@@ -36,6 +36,8 @@ interface Props {
   onShare: (plan: Plan) => void;
   onRegenerate: () => void;
   regenerating: boolean;
+  imagePrice?: ScenePrice | null;
+  userCredits?: number | null;
 }
 
 const LAYER_ROWS: { key: keyof Plan['layers']; label: string }[] = [
@@ -59,6 +61,17 @@ export default function Lookbook(props: Props) {
 
   const plan = plans[activeIdx];
   if (!plan) return null;
+
+  const imgPriceTag =
+    props.imagePrice && props.imagePrice.billing_mode !== 'free' && props.imagePrice.display_price
+      ? props.imagePrice.display_price
+      : null;
+  const imgNeedCredits =
+    props.imagePrice?.billing_mode === 'per_call' && typeof props.imagePrice.price_per_call === 'number'
+      ? props.imagePrice.price_per_call
+      : 0;
+  const creditsInsufficient =
+    imgNeedCredits > 0 && typeof props.userCredits === 'number' && props.userCredits < imgNeedCredits;
 
   return (
     <section>
@@ -173,10 +186,26 @@ export default function Lookbook(props: Props) {
                     <p className="mt-1 px-8 text-[13px] font-medium text-ink/60">
                       {plan.imageState === 'failed' ? '大片生成失败,已优雅降级' : 'AI 试衣大片待生成'}
                     </p>
-                    <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-hot mt-4 !px-6 !py-2.5 text-[13px]">
+                    <button
+                      onClick={() => props.onGenerateImage(props.activeIdx)}
+                      disabled={creditsInsufficient}
+                      className="btn-hot mt-4 !px-6 !py-2.5 text-[13px] disabled:opacity-50"
+                    >
                       <Wand2 size={14} />
-                      {plan.imageState === 'failed' ? '重试生成' : '生成穿搭大片'}
+                      {creditsInsufficient
+                        ? `积分不足（需 ${imgNeedCredits} 积分）`
+                        : `${plan.imageState === 'failed' ? '重试生成' : '生成穿搭大片'}${imgPriceTag ? ` · ${imgPriceTag}` : ''}`}
                     </button>
+                    {creditsInsufficient && (
+                      <a
+                        href="https://tool.fologde.com"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-2 text-[12px] font-medium text-orange-deep underline underline-offset-2"
+                      >
+                        当前余额 {props.userCredits} 积分，去主站获取积分 →
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
@@ -230,10 +259,16 @@ export default function Lookbook(props: Props) {
                 )}
 
                 {/* 操作行 */}
-                <div className="mt-5 flex flex-wrap gap-2.5">
-                  <button onClick={() => props.onGenerateImage(props.activeIdx)} className="btn-hot !px-5 !py-2.5 text-[12.5px]">
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                  <button
+                    onClick={() => props.onGenerateImage(props.activeIdx)}
+                    disabled={creditsInsufficient}
+                    className="btn-hot !px-5 !py-2.5 text-[12.5px] disabled:opacity-50"
+                  >
                     <Sparkles size={14} />
-                    {plan.imageState === 'done' ? '重拍大片' : '生成大片'}
+                    {creditsInsufficient
+                      ? `积分不足（需 ${imgNeedCredits} 积分）`
+                      : `${plan.imageState === 'done' ? '重拍大片' : '生成大片'}${imgPriceTag ? ` · ${imgPriceTag}` : ''}`}
                   </button>
                   <button
                     onClick={() => props.onFavorite(plan)}

@@ -14,7 +14,7 @@ import ShareCard from './components/ShareCard';
 import Toast, { type ToastData } from './components/Toast';
 import { api, ApiError, weatherPayloadFrom } from './lib/api';
 import { fetchLiveWeather } from './lib/weather';
-import type { OutfitRecord, Plan, Profile, User, WeatherCtx } from './lib/types';
+import type { OutfitRecord, Plan, PricingResponse, Profile, User, WeatherCtx } from './lib/types';
 
 const GEN_COPY = [
   '正在解读温差与体感…',
@@ -46,6 +46,7 @@ export default function App() {
   const [phase, setPhase] = useState<'boot' | 'ready'>('boot');
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [pricing, setPricing] = useState<PricingResponse | null>(null);
 
   const [weather, setWeather] = useState<WeatherCtx | null>(null);
   const [geoStatus, setGeoStatus] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle');
@@ -88,6 +89,7 @@ export default function App() {
         const { user: u, profile: p } = await api.me();
         setUser(u);
         setProfile(p);
+        void api.getPricing().then(setPricing).catch(() => {});
         const params = new URLSearchParams(window.location.search);
         if (params.get('welcome')) {
           showToast(`欢迎回来,${u.username} — 先完善你的风格画像吧`);
@@ -202,11 +204,18 @@ export default function App() {
         const cityKey = weather?.city || '模拟温度';
         const { imageUrl } = await api.generateImage(cityKey, idx, '3:4');
         updatePlan(idx, { imageState: 'done', imageUrl });
+        void api.me().then(({ user: u }) => setUser(u)).catch(() => {});
       } catch (e) {
         if (e instanceof ApiError && e.data?.error === 'reauth_required') {
           updatePlan(idx, { imageState: 'idle' });
           showToast('授权已过期，正在重新登录…', 'err');
           setTimeout(() => api.login(), 1000);
+          return;
+        }
+        if (e instanceof ApiError && (e.status === 402 || e.data?.error === 'insufficient_credits')) {
+          updatePlan(idx, { imageState: 'idle' });
+          showToast(e.message || '积分余额不足，请前往主站获取积分', 'err');
+          void api.me().then(({ user: u }) => setUser(u)).catch(() => {});
           return;
         }
         const retryable = e instanceof ApiError && e.data?.retryable === true;
@@ -275,6 +284,9 @@ export default function App() {
           showToast(`已加载今日「${resp.city || ctx.city}」穿搭记录（点「换一套」可重新生成）`);
         } else {
           showToast(`三套方案已就绪 · 按 ${resp.adjustedFeelsLike}°C 体感规划`);
+        }
+        if (!resp.cached) {
+          void api.me().then(({ user: u }) => setUser(u)).catch(() => {});
         }
         if (!list[0]?.imageUrl) {
           void generateImageForPlan(list[0], 0);
@@ -479,6 +491,8 @@ export default function App() {
               onShare={sharePlan}
               onRegenerate={() => generate(true)}
               regenerating={plansLoading}
+              imagePrice={pricing?.image ?? null}
+              userCredits={user.credits ?? null}
             />
           ) : (
             <motion.section

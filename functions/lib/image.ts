@@ -1,6 +1,6 @@
 // ── 文生图:统一走主站 AI 网关(原生 image_gen 端点)并落盘 R2 ──
 import { fetchWithRetry } from './httpretry';
-import { OAuthReauthError } from './llm';
+import { InsufficientCreditsError, OAuthReauthError } from './llm';
 import type { Env } from './types';
 
 const DEFAULT_GATEWAY_NATIVE_URL = 'https://tool.fologde.com/api/ai-gateway';
@@ -71,6 +71,9 @@ export async function generateAndStoreImage(
   if (resp.status === 401 || resp.status === 403) {
     const bodyText = (await resp.text().catch(() => '')).slice(0, 200);
     throw new OAuthReauthError(`AI 网关生图鉴权失败(${resp.status})，请重新登录授权${bodyText ? `: ${bodyText}` : ''}`);
+  }
+  if (resp.status === 402) {
+    throw new InsufficientCreditsError('积分余额不足，请前往主站（tool.fologde.com）获取或充值积分');
   }
 
   if (!resp.ok) {
